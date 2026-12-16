@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+# Beatnik build of NQPTP. Built by scripts/build-shairport-sync-debs.sh.
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@
+
+# The service file comes from debian/, so no --with-systemd-startup
+override_dh_installchangelogs:
+	dh_installchangelogs --keep RELEASE_NOTES.md

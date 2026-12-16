@@ -1,0 +1,43 @@
+Source: shairport-sync
+Section: sound
+Priority: optional
+Maintainer: Beatnik <maintainer@example.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ autoconf,
+ automake,
+ libtool,
+ pkg-config,
+ libasound2-dev,
+ libavahi-client-dev,
+ libavcodec-dev,
+ libavformat-dev,
+ libavutil-dev,
+ libswresample-dev,
+ libconfig-dev,
+ libgcrypt-dev,
+ libplist-dev,
+ libplist-utils,
+ libpopt-dev,
+ libsodium-dev,
+ libsoxr-dev,
+ libssl-dev,
+ uuid-dev,
+ xxd
+Standards-Version: 4.6.2
+Homepage: https://github.com/mikebrady/shairport-sync
+
+Package: shairport-sync
+Architecture: linux-any
+Depends: ${shlibs:Depends}, ${misc:Depends}, avahi-daemon
+Recommends: nqptp
+Breaks: nqptp (<< 1.2.9~)
+Description: AirPlay audio player (Beatnik build for Snapserver)
+ Shairport Sync plays audio streamed from Apple devices and other AirPlay
+ sources, with AirPlay 2 support when NQPTP is running.
+ .
+ This build is made for Beatnik devices, where Snapserver starts Shairport
+ Sync as an "airplay://" source and reads the audio from its standard output.
+ The configuration file pins the stdout backend to 44100:16:2, the format
+ Snapserver expects. The standalone shairport-sync.service is installed but
+ not enabled.

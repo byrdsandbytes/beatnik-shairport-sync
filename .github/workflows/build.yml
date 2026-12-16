@@ -1,0 +1,77 @@
+# Builds the Beatnik Debian packages of Shairport Sync and NQPTP for Raspberry Pi OS Bookworm
+# (arm64). Upstream versions are pinned in SHAIRPORT_SYNC_VERSION and NQPTP_VERSION.
+#
+# Pull requests and pushes build the packages. A tag v<shairport-sync version>-<n> (for example
+# v5.8.2-1) also publishes a GitHub release with both packages, versioned <upstream>-0+beatnik<n>.
+# The Beatnik Hardware API installs the packages of the latest release (POST /api/update/shairport-sync).
+name: Build packages
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Native arm64 runner, so the Bookworm container builds for the devices without emulation
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      # The release tag must name the pinned Shairport Sync version; its suffix is the package revision
+      - name: Derive the package revision from the tag
+        id: rev
+        run: |
+          SPS=$(tr -d '[:space:]' < SHAIRPORT_SYNC_VERSION)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG=${GITHUB_REF#refs/tags/v}
+            if [[ "$TAG" != "$SPS-"* ]]; then
+              echo "Tag v$TAG does not match SHAIRPORT_SYNC_VERSION ($SPS): expected v$SPS-<n>" >&2
+              exit 1
+            fi
+            echo "revision=0+beatnik${TAG#"$SPS-"}" >> "$GITHUB_OUTPUT"
+          else
+            echo "revision=0+beatnik0~ci" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build in Debian Bookworm
+        env:
+          DEB_REVISION: ${{ steps.rev.outputs.revision }}
+        run: |
+          docker run --rm -e DEB_REVISION -v "$PWD":/src -w /src debian:bookworm scripts/build-debs.sh
+          sudo chown -R "$(id -u):$(id -g)" out
+
+      - name: Show package details
+        run: |
+          for deb in out/*.deb; do
+            dpkg-deb --info "$deb" | sed -n '/Package:/,/Description:/p'
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debs
+          path: out/*.deb
+          if-no-files-found: error
+
+      - name: Release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          {
+            echo "Shairport Sync $(cat SHAIRPORT_SYNC_VERSION) and NQPTP $(cat NQPTP_VERSION) for Raspberry Pi OS Bookworm (arm64)."
+            echo
+            echo 'Install both: `sudo apt-get install -o Dpkg::Options::=--force-confnew ./nqptp_*.deb ./shairport-sync_*.deb`,'
+            echo 'then `sudo systemctl disable --now shairport-sync` and `sudo systemctl restart snapserver`.'
+            echo 'Or use `POST /api/update/shairport-sync` of the Beatnik Hardware API. See the README.'
+          } > release-notes.md
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: out/*.deb
+          body_path: release-notes.md

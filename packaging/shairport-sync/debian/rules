@@ -1,0 +1,41 @@
+#!/usr/bin/make -f
+# Beatnik build of Shairport Sync. Built by scripts/build-shairport-sync-debs.sh.
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+# installsysusers creates the shairport-sync user for the standalone service from
+# debian/shairport-sync.sysusers; it only runs by default from debhelper compat 14 on
+%:
+	dh $@ --with installsysusers
+
+# Backends and features Beatnik needs: Snapserver reads the audio from stdout and the
+# metadata from a pipe. ALSA, pipe and dummy are included for debugging on the device.
+# FFmpeg is required by --with-airplay-2 (AAC/ALAC decoding, resampling).
+# Service file and configuration come from debian/, so --without-configfiles.
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		--sysconfdir=/etc \
+		--with-pkg-config \
+		--with-alsa \
+		--with-stdout \
+		--with-pipe \
+		--with-dummy \
+		--with-soxr \
+		--with-avahi \
+		--with-ssl=openssl \
+		--with-metadata \
+		--with-metadata-pipe \
+		--with-airplay-2 \
+		--with-ffmpeg \
+		--without-configfiles
+
+override_dh_auto_install:
+	dh_auto_install
+	install -D -m 0644 debian/beatnik-shairport-sync.conf debian/shairport-sync/etc/shairport-sync.conf
+	install -D -m 0644 scripts/shairport-sync.conf debian/shairport-sync/usr/share/doc/shairport-sync/shairport-sync.conf.sample
+
+# Snapserver starts its own Shairport Sync instances, so the standalone service stays off.
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start
+
+override_dh_installchangelogs:
+	dh_installchangelogs --keep RELEASENOTES.md

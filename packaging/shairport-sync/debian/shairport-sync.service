@@ -1,0 +1,26 @@
+[Unit]
+Description=Shairport Sync - AirPlay Audio Receiver
+Documentation=man:shairport-sync(1)
+Documentation=https://github.com/mikebrady/shairport-sync
+# On Beatnik devices Snapserver starts its own Shairport Sync instances, so this
+# standalone service is not enabled by the package.
+After=sound.target
+Wants=network-online.target
+After=network.target network-online.target
+After=avahi-daemon.service nqptp.service
+Wants=nqptp.service
+Requires=avahi-daemon.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/shairport-sync
+User=shairport-sync
+Group=shairport-sync
+LimitRTPRIO=5
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

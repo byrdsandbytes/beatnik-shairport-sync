@@ -1,0 +1,25 @@
+Source: nqptp
+Section: sound
+Priority: optional
+Maintainer: Beatnik <maintainer@example.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ autoconf,
+ automake,
+ pkg-config
+Standards-Version: 4.6.2
+Homepage: https://github.com/mikebrady/nqptp
+
+Package: nqptp
+Architecture: linux-any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Conflicts: linuxptp
+Breaks: shairport-sync (<< 5.6~)
+Enhances: shairport-sync
+Description: Not Quite PTP, timing daemon for AirPlay 2 (Beatnik build)
+ nqptp monitors the PTP clocks it sees on ports 319 and 320 and provides
+ timing information to Shairport Sync for AirPlay 2 operation. It is useless
+ on its own.
+ .
+ Shairport Sync and nqptp communicate over a shared memory interface whose
+ version must match, so Beatnik ships both from the same release.
